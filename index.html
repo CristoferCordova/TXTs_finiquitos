@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generador TXT Produbanco (Formato PA)</title>
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --primary: #0b5d3b;
+      --primary-hover: #08472d;
+      --accent: #e6f4ee;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; padding: 20px; background: var(--bg); color: var(--text); }
+    .container { max-width: 1100px; margin: 0 auto; }
+    header { margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    header h1 { margin: 0; font-size: 1.5rem; color: var(--primary); }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+    .badge { background: var(--accent); color: var(--primary); padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .card h2 { margin: 0 0 14px; font-size: 1.05rem; color: var(--primary); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 4px; position: relative; }
+    .field.span-2 { grid-column: span 2; }
+    @media (max-width: 600px) { .field.span-2 { grid-column: span 1; } }
+    label { font-size: 0.8rem; font-weight: 600; color: var(--text); }
+    input, select { padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem; width: 100%; background: #fff; }
+    input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px rgba(11,93,59,0.15); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    button { padding: 9px 14px; border: none; border-radius: 6px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #e5e7eb; color: var(--text); }
+    .btn-secondary:hover { background: #d1d5db; }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-danger:hover { background: #fecaca; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: #f9fafb; color: var(--muted); font-weight: 600; }
+    pre { background: #111827; color: #d1fae5; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 0.8rem; margin: 0; }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
+    .checkbox-inline { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 500; margin-top: 22px; }
+    .checkbox-inline input { width: auto; }
+
+    /* Combobox buscable de bancos */
+    .combobox { position: relative; width: 100%; }
+    .combobox-input-wrap { position: relative; display: flex; align-items: center; }
+    .combobox-input-wrap input { padding-right: 30px; }
+    .combobox-clear {
+      position: absolute;
+      right: 8px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 2px 4px;
+      cursor: pointer;
+      display: none;
+    }
+    .combobox-clear:hover { color: var(--text); }
+    .combobox-list {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      margin-top: 4px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+      z-index: 100;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+      display: none;
+    }
+    .combobox-item {
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid #f3f4f6;
+    }
+    .combobox-item:last-child { border-bottom: none; }
+    .combobox-item:hover, .combobox-item.active { background: var(--accent); color: var(--primary); }
+    .combobox-code { font-family: monospace; font-weight: 700; color: var(--primary); margin-right: 6px; }
+    .combobox-tags { display: flex; gap: 4px; flex-shrink: 0; }
+    .tag { font-size: 0.68rem; font-weight: 600; padding: 1px 5px; border-radius: 4px; background: #e5e7eb; color: #374151; }
+    .tag.si { background: #d1fae5; color: #065f46; }
+    .combobox-empty { padding: 10px; font-size: 0.84rem; color: var(--muted); text-align: center; }
+    .selected-bank-info { font-size: 0.75rem; color: var(--primary); margin-top: 2px; min-height: 1em; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Generador TXT Produbanco (Formato PA)</h1>
+        <p>Genera archivos planos delimitados por tabulaciones listos para subir a Produbanco.</p>
+      </div>
+      <span class="badge">100% local · 562 bancos SPI/SCI</span>
+    </header>
+
+    <div class="card">
+      <h2>1. Configuración de secuencia</h2>
+      <div class="grid">
+        <div class="field">
+          <label for="secuencial">Secuencial inicial</label>
+          <input id="secuencial" type="text" value="001" />
+        </div>
+        <div class="field">
+          <label class="checkbox-inline">
+            <input id="autoInc" type="checkbox" checked />
+            Auto-incrementar secuencial
+          </label>
+        </div>
+      </div>
+      <div class="hint">La cuenta de origen de la empresa y la moneda (USD) están fijadas internamente y no se pueden modificar desde la interfaz.</div>
+    </div>
+
+    <div class="card">
+      <h2>2. Agregar beneficiario / pago</h2>
+      <div class="grid">
+        <div class="field">
+          <label for="monto">Valor (USD)</label>
+          <input id="monto" type="number" step="0.01" min="0.01" placeholder="150.00" />
+        </div>
+        <div class="field">
+          <label for="formaPago">Forma de pago</label>
+          <select id="formaPago">
+            <option value="CTA">CTA (Acreditación cuenta)</option>
+            <option value="EFE">EFE (Efectivo / Ventanilla)</option>
+            <option value="CHQ">CHQ (Cheque)</option>
+          </select>
+        </div>
+        <div class="field span-2">
+          <label for="bancoBuscar">Banco destino (buscar por nombre o código)</label>
+          <div class="combobox" id="bancoCombobox">
+            <div class="combobox-input-wrap">
+              <input id="bancoBuscar" type="text" placeholder="Escribe banco o código (ej: Pichincha, 0010, Produbanco)..." autocomplete="off" />
+              <button type="button" class="combobox-clear" id="bancoClear" title="Limpiar búsqueda">✕</button>
+            </div>
+            <input id="codigoBanco" type="hidden" value="0010" />
+            <div class="combobox-list" id="bancoList"></div>
+          </div>
+          <div class="selected-bank-info" id="bancoInfo"></div>
+        </div>
+        <div class="field">
+          <label for="tipoCuenta">Tipo de cuenta</label>
+          <select id="tipoCuenta">
+            <option value="AHO">AHO (Ahorros)</option>
+            <option value="CTE">CTE (Corriente)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="numeroCuenta">Número de cuenta destino</label>
+          <input id="numeroCuenta" type="text" placeholder="Ej: 12345 → 0000012345" />
+        </div>
+        <div class="field">
+          <label for="tipoDoc">Tipo documento</label>
+          <select id="tipoDoc">
+            <option value="C">C (Cédula)</option>
+            <option value="R">R (RUC)</option>
+            <option value="P">P (Pasaporte)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="documento">Número de documento</label>
+          <input id="documento" type="text" placeholder="0999999999" />
+        </div>
+        <div class="field span-2">
+          <label for="nombre">Nombre completo beneficiario</label>
+          <input id="nombre" type="text" placeholder="PEREZ LOPEZ JUAN CARLOS" />
+        </div>
+        <div class="field span-2">
+          <label for="concepto">Concepto / Referencia pago</label>
+          <input id="concepto" type="text" placeholder="Pago finiquito" />
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn-primary" onclick="agregarRegistro()">+ Agregar a la lista</button>
+        <button class="btn-secondary" onclick="cargarEjemplo()">Cargar ejemplo</button>
+        <button class="btn-secondary" onclick="limpiarFormulario()">Limpiar campos</button>
+      </div>
+      <div class="hint">El nombre se convierte automáticamente a mayúsculas y sin tildes/ñ para evitar rechazos. El valor se formatea a 13 dígitos en centavos.</div>
+    </div>
+
+    <div class="card">
+      <h2>3. Registros en el lote (<span id="count">0</span>) · Total: $<span id="total">0.00</span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Sec.</th>
+              <th>Nombre</th>
+              <th>Documento</th>
+              <th>Banco / Tipo / Cuenta</th>
+              <th>Valor</th>
+              <th>Concepto</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="actions">
+        <button class="btn-primary" onclick="descargarTXT()">Descargar .TXT Produbanco</button>
+        <button class="btn-secondary" onclick="copiarTXT()">Copiar TXT</button>
+        <button class="btn-danger" onclick="vaciarLista()">Vaciar lista</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>4. Vista previa del archivo plano (.txt)</h2>
+      <pre id="preview">(Agrega un registro para ver la vista previa...)</pre>
+    </div>
+  </div>
+
+  <script>
+    // Valores fijos e inmodificables desde la interfaz
+    const CUENTA_ORIGEN_FIJA = '02005293649';
+    const MONEDA_FIJA = 'USD';
+
+    // Catálogo oficial cargado desde Excel (SPI y SCI)
+    const BANCOS = [{"c": "0036", "n": "PRODUBANCO", "spi": "SI", "sci": "SI"}, {"c": "0034", "n": "AMAZONAS", "spi": "SI", "sci": "SI"}, {"c": "0037", "n": "BOLIVARIANO", "spi": "SI", "sci": "SI"}, {"c": "0024", "n": "CITIBANK", "spi": "SI", "sci": "SI"}, {"c": "0017", "n": "GUAYAQUIL", "spi": "SI", "sci": "SI"}, {"c": "0029", "n": "LOJA", "spi": "SI", "sci": "SI"}, {"c": "0043", "n": "DEL LITORAL", "spi": "SI", "sci": "SI"}, {"c": "0030", "n": "PACIFICO", "spi": "SI", "sci": "SI"}, {"c": "0010", "n": "PICHINCHA", "spi": "SI", "sci": "SI"}, {"c": "0042", "n": "RUMINAHUI", "spi": "SI", "sci": "SI"}, {"c": "0032", "n": "INTERNACIONAL", "spi": "SI", "sci": "SI"}, {"c": "0002", "n": "FOMENTO", "spi": "NO", "sci": "NO"}, {"c": "0039", "n": "COMERCIAL DE MANABI", "spi": "SI", "sci": "SI"}, {"c": "0025", "n": "MACHALA", "spi": "SI", "sci": "SI"}, {"c": "0035", "n": "AUSTRO", "spi": "SI", "sci": "SI"}, {"c": "0001", "n": "BANCO CENTRAL", "spi": "SI", "sci": "NO"}, {"c": "0059", "n": "SOLIDARIO", "spi": "SI", "sci": "SI"}, {"c": "0086", "n": "MUTUALISTA PICHINCHA", "spi": "SI", "sci": "SI"}, {"c": "0045", "n": "SUDAMERICANO", "spi": "NO", "sci": "NO"}, {"c": "0140", "n": "ECUATORIANO DE LA VIVIENDA", "spi": "SI", "sci": "SI"}, {"c": "0088", "n": "MUTUALISTA AZUAY", "spi": "SI", "sci": "SI"}, {"c": "0087", "n": "MUTUALISTA AMBATO", "spi": "SI", "sci": "SI"}, {"c": "0085", "n": "MUTUALISTA IMBABURA", "spi": "SI", "sci": "SI"}, {"c": "9967", "n": "DINERS CLUB", "spi": "SI", "sci": "NO"}, {"c": "9969", "n": "COOP. TULCAN", "spi": "SI", "sci": "SI"}, {"c": "9970", "n": "COOP. PABLO MUNOZ VEGA", "spi": "SI", "sci": "SI"}, {"c": "9971", "n": "COOP. CALCETA LTDA.", "spi": "SI", "sci": "SI"}, {"c": "9972", "n": "COOP DE AH Y CR CONSTRUCCION COMERCIO Y PRODUCCION", "spi": "SI", "sci": "SI"}, {"c": "9974", "n": "COOP. JUVENTUD ECUATORIANA PROGRESISTA LTDA.", "spi": "SI", "sci": "SI"}, {"c": "9976", "n": "COOP. AHO Y CREDITO SANTA ANA", "spi": "SI", "sci": "SI"}, {"c": "9977", "n": "COOP. ALIANZA DEL VALLE LTDA.", "spi": "SI", "sci": "SI"}, {"c": "9979", "n": "COOP. RIOBAMBA", "spi": "SI", "sci": "SI"}, {"c": "9980", "n": "COOP. COMERCIO LTDA PORTOVIEJO", "spi": "SI", "sci": "SI"}, {"c": "9981", "n": "COOP. CHONE LTDA.", "spi": "SI", "sci": "SI"}, {"c": "9982", "n": "COOP. CACPECO", "spi": "SI", "sci": "SI"}, {"c": "9983", "n": "COOP. ATUNTAQUI", "spi": "SI", "sci": "SI"}, {"c": "9984", "n": "COOP. GUARANDA", "spi": "SI", "sci": "SI"}, {"c": "9986", "n": "COOP. AHO Y CREDITO EL SAGRARIO", "spi": "SI", "sci": "SI"}, {"c": "9987", "n": "COOP. OSCUS", "spi": "SI", "sci": "SI"}, {"c": "9988", "n": "COOP. LA DOLOROSA", "spi": "SI", "sci": "SI"}, {"c": "9994", "n": "COOP. COTOCOLLAO", "spi": "SI", "sci": "SI"}, {"c": "9995", "n": "COOP. 29 DE OCTUBRE", "spi": "SI", "sci": "SI"}, {"c": "9997", "n": "COOP. PEQ. EMPRESA DE PASTAZA", "spi": "SI", "sci": "SI"}, {"c": "9998", "n": "COOP. ANDALUCIA", "spi": "SI", "sci": "SI"}, {"c": "9999", "n": "COOP. PREVISION AHORRO Y DESARROLLO", "spi": "SI", "sci": "SI"}, {"c": "0060", "n": "BANCO PROCREDIT", "spi": "SI", "sci": "SI"}, {"c": "0062", "n": "BANCO PARA LA ASISTENCIA COMUNITARIA FINCA S.A.", "spi": "SI", "sci": "SI"}, {"c": "0083", "n": "UNIFINSA", "spi": "NO", "sci": "NO"}, {"c": "0089", "n": "MUTUALISTA LUIS VARGAS TORRES", "spi": "NO", "sci": "NO"}, {"c": "9965", "n": "COOP. AHORRO Y CREDITO COOPROGRESO", "spi": "SI", "sci": "SI"}, {"c": "9964", "n": "FINANCIERA FINANCOOP", "spi": "SI", "sci": "SI"}, {"c": "9993", "n": "COOP. AHO Y CREDITO JARDIN AZUAYO", "spi": "SI", "sci": "SI"}, {"c": "9992", "n": "COOP. AHO Y CREDITO SAN FRANCISCO", "spi": "SI", "sci": "SI"}, {"c": "9991", "n": "COOP AHO Y CREDITO SAN JOSE", "spi": "SI", "sci": "SI"}, {"c": "9989", "n": "COOP AHO Y CREDITO  MANUEL GODOY", "spi": "SI", "sci": "SI"}, {"c": "9985", "n": "COOP AHO Y CREDITO SANTA ROSA", "spi": "SI", "sci": "SI"}, {"c": "9975", "n": "COOP. AHO Y CREDITO 23 DE JULIO", "spi": "SI", "sci": "SI"}, {"c": "9963", "n": "CORPORACION FINANCIERA", "spi": "SI", "sci": "NO"}, {"c": "9962", "n": "COOP. AHO Y CREDITO DE LA PEQUENA EMPRESA CACPE BI", "spi": "NO", "sci": "NO"}, {"c": "0050", "n": "COFIEC", "spi": "NO", "sci": "NO"}, {"c": "0040", "n": "BANCO PROMERICA", "spi": "NO", "sci": "NO"}, {"c": "0061", "n": "BANCO CAPITAL", "spi": "SI", "sci": "SI"}, {"c": "0109", "n": "COOP. DE AHORRO Y CREDITO SAN FRANCISCO DE ASIS LT", "spi": "SI", "sci": "SI"}, {"c": "0051", "n": "CENTRO MUNDO", "spi": "NO", "sci": "NO"}, {"c": "0100", "n": "COOP. AHORRO Y CREDITO 15 DE ABRIL LTDA", "spi": "SI", "sci": "SI"}, {"c": "0102", "n": "COOP. AHORRO Y CREDITO CARIAMANGA LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0103", "n": "COOP. AHORRO Y CREDITO PUELLARO LTDA", "spi": "SI", "sci": "SI"}, {"c": "0105", "n": "COOP. DE A. Y C. 16 DE JUNIO", "spi": "SI", "sci": "SI"}, {"c": "0106", "n": "COOP. DE A. Y C. 20 DE FEBRERO LTDA.", "spi": "NO", "sci": "SI"}, {"c": "0107", "n": "COOP. DE A. Y C. 23 DE MAYO LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0108", "n": "COOP. DE A. Y C. MAQUITA CUSHUNCHIC LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0110", "n": "CCU ASAMBLEA NACIONAL", "spi": "NO", "sci": "NO"}, {"c": "0111", "n": "BIESS FONDO DE CAPITALIZ. DE IVM", "spi": "NO", "sci": "NO"}, {"c": "0112", "n": "CCU-MIDUVI", "spi": "NO", "sci": "NO"}, {"c": "0113", "n": "CCU - SENAMI UNICEF - JUVENTUD EMPLEO Y MIGRACION", "spi": "NO", "sci": "NO"}, {"c": "0114", "n": "FIDEIC. MERC. IRREVOCABLE PRIMERA TITULARIZACION F", "spi": "NO", "sci": "NO"}, {"c": "0115", "n": "CJO PROV BOLIVAR AECID ART PNUD PREVEN VARIABIL CL", "spi": "NO", "sci": "NO"}, {"c": "0116", "n": "SPI BCE RECUPERACION FINANCIERA GUAYAQUIL", "spi": "NO", "sci": "NO"}, {"c": "0117", "n": "CPC ART PNUD ADECARCHI GPC", "spi": "NO", "sci": "NO"}, {"c": "0118", "n": "MUN MONTUFAR ART PENUD MEJOR CALIDAD DE VIDA CIU H", "spi": "NO", "sci": "NO"}, {"c": "0119", "n": "UNI EDUCATIVA A DISTANCIA BOLIVAR", "spi": "NO", "sci": "NO"}, {"c": "0120", "n": "INSTITUTO DE ALTOS ESTUDIOS NACIONALES IAEN", "spi": "NO", "sci": "NO"}, {"c": "0121", "n": "MDMQ BID 1740 OC EC PROG MULTIFASE FASE I", "spi": "NO", "sci": "NO"}, {"c": "0122", "n": "EMP ELEC REG CENTRO SUR- OPERACION", "spi": "NO", "sci": "NO"}, {"c": "0124", "n": "COOP. AHORRO Y CREDITO MANANTIAL DE ORO LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0125", "n": "COOP. AHORRO Y CREDITO JUAN DE SALINAS LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0126", "n": "COOP. AHORRO Y CREDITO NUEVA JERUSALEN", "spi": "SI", "sci": "SI"}, {"c": "0127", "n": "COOP. AHORRO Y CREDITO MALCHINGUI LTDA.", "spi": "NO", "sci": "NO"}, {"c": "0129", "n": "COOP. AHORRO Y CREDITO AGRARIA MUSHUK KAWSAY LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0130", "n": "COOP. AHORRO Y CREDITO TENA LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0131", "n": "COOP. AHORRO Y CREDITO DE LA PEQUENA EMPRESA GUALA", "spi": "SI", "sci": "SI"}, {"c": "0132", "n": "COOP. AHORRO Y CREDITO MI TIERRA", "spi": "SI", "sci": "NO"}, {"c": "0133", "n": "COOP. DE AHORRO Y CREDITO DE LA PEQ. EMP. CACPE YA", "spi": "SI", "sci": "SI"}, {"c": "0134", "n": "COOP. AHORRO Y CREDITO FUNDESARROLLO", "spi": "SI", "sci": "SI"}, {"c": "0135", "n": "COOP. A Y C DE LA PEQ. EMP. CACPE ZAMORA LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0136", "n": "BIESS FONDO CAP DE SEG DE DESGRAVAMEN", "spi": "NO", "sci": "NO"}, {"c": "0139", "n": "COOP. AHO Y CRED ALIANZA MINAS LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0141", "n": "CNT EP CORPORACION NACIONAL DE TELECOMUNICACIONES", "spi": "NO", "sci": "NO"}, {"c": "0142", "n": "EM ELEC AMBATO REG CENTRO NORTE", "spi": "NO", "sci": "NO"}, {"c": "0143", "n": "COOPERATIVA 9 DE OCTUBRE LTDA", "spi": "SI", "sci": "SI"}, {"c": "0144", "n": "COOPERATIVA CACPE BIBLIAN LTDA", "spi": "SI", "sci": "SI"}, {"c": "0145", "n": "MUN QUITO DIST METROP NORTE", "spi": "NO", "sci": "NO"}, {"c": "0146", "n": "VAZCORP S.A.", "spi": "NO", "sci": "NO"}, {"c": "0148", "n": "EMPRESA ELECTRICA DE AZOGUES CA", "spi": "NO", "sci": "NO"}, {"c": "0149", "n": "ACTIVA  ASES E INTERMED VALORES ACTIVALORES CASA D", "spi": "NO", "sci": "NO"}, {"c": "0150", "n": "STRATEGA CASA DE VALORES", "spi": "NO", "sci": "NO"}, {"c": "0151", "n": "MUN ZARUMA ART PNUD SEGURIDAD", "spi": "NO", "sci": "NO"}, {"c": "0152", "n": "CONSEJO NACIONAL DE CINEMATOGRAFIA", "spi": "NO", "sci": "NO"}, {"c": "0153", "n": "CONSEJO PROV.DE SANTA ELENA", "spi": "NO", "sci": "NO"}, {"c": "0154", "n": "PICHINCHA COMUNICACIONES EP", "spi": "NO", "sci": "NO"}, {"c": "0155", "n": "COOP. DE AH Y CR ONCE DE JUNIO", "spi": "SI", "sci": "SI"}, {"c": "0156", "n": "EMPRESA ELECTRICA QUITO S A", "spi": "NO", "sci": "NO"}, {"c": "0157", "n": "EMP ELEC REG CENTRO SUR - INVERSIONES", "spi": "NO", "sci": "NO"}, {"c": "0158", "n": "ETAPA CUENCA BID", "spi": "NO", "sci": "NO"}, {"c": "0159", "n": "IESS TES NAC SEGURO CAMPESINO ADMINISTRADORA", "spi": "NO", "sci": "NO"}, {"c": "0160", "n": "CORP AZENDE CIA LTDA", "spi": "NO", "sci": "NO"}, {"c": "0161", "n": "COOP DE AH Y CR DE SERV PUBLIC MINISTERIO EDUC Y C", "spi": "SI", "sci": "SI"}, {"c": "0162", "n": "CCU DEFENSORIA PUEBLO ACNUR", "spi": "NO", "sci": "NO"}, {"c": "0163", "n": "CCU MIN AMBIENTE", "spi": "NO", "sci": "NO"}, {"c": "0164", "n": "PETROAMAZONAS EP COSTOS Y GASTOS OPERATIVOS", "spi": "NO", "sci": "NO"}, {"c": "0165", "n": "EMPRESA ELECTRICA REGIONAL CENTRO SUR", "spi": "NO", "sci": "NO"}, {"c": "0166", "n": "CCU MIDUVI IMBABURA", "spi": "NO", "sci": "NO"}, {"c": "0167", "n": "CCU CONTRALORIA SERVICIOS", "spi": "NO", "sci": "NO"}, {"c": "0168", "n": "COOP AH Y CR POLICIA NACIONAL", "spi": "SI", "sci": "SI"}, {"c": "0169", "n": "EP METROP DESARR URBANO DE QUITO", "spi": "NO", "sci": "NO"}, {"c": "0170", "n": "CCU MIDUVI PICHINCHA", "spi": "NO", "sci": "NO"}, {"c": "0171", "n": "CONS PUB GADS CUENCA RIO JUBONES", "spi": "NO", "sci": "NO"}, {"c": "0172", "n": "CCU ESCUELA POLITECNICA DEL LITORAL ESPOL", "spi": "NO", "sci": "NO"}, {"c": "0173", "n": "TRANSESPOL EP", "spi": "NO", "sci": "NO"}, {"c": "0174", "n": "FIDEIC. PRIMERA TITULARIZACION DE FLUJOS FYBECA", "spi": "NO", "sci": "NO"}, {"c": "0175", "n": "SILVERCROSS CASA DE VALORES", "spi": "NO", "sci": "NO"}, {"c": "0176", "n": "EMAPAD-EP-DURAN", "spi": "NO", "sci": "NO"}, {"c": "0177", "n": "ANALYTICA SECURTIES C.A. CASA DE VALORES", "spi": "NO", "sci": "NO"}, {"c": "0178", "n": "METROVALORES CASA DE VALORES SA", "spi": "NO", "sci": "NO"}, {"c": "0179", "n": "CASA DE VALORES PICAVAL", "spi": "NO", "sci": "NO"}, {"c": "0180", "n": "Coop Ah y Cr de la Pequena Empresa de Loja CACPE L", "spi": "NO", "sci": "NO"}, {"c": "0181", "n": "PLUBURSATIL CASA DE VALORES S A", "spi": "NO", "sci": "NO"}, {"c": "0182", "n": "ETAPA EP CUENCA", "spi": "NO", "sci": "NO"}, {"c": "0183", "n": "BANCO D MIRO SA", "spi": "SI", "sci": "SI"}, {"c": "0147", "n": "UNIDAD DE ATENCION AMBULATORIA NO 62 BALZAR IESS", "spi": "NO", "sci": "NO"}, {"c": "0184", "n": "ETAPA EP CUENCA", "spi": "NO", "sci": "NO"}, {"c": "0185", "n": "Coop Ah y Cr de la Pequena Empresa de Loja CACPE L", "spi": "SI", "sci": "SI"}, {"c": "0186", "n": "EMPRESA DE MUNICIONES SANTA BARBARA EP", "spi": "NO", "sci": "NO"}, {"c": "0187", "n": "COOP. DE AHORRO Y CREDITO SR. DE GIRON", "spi": "SI", "sci": "SI"}, {"c": "0188", "n": "CCU FINANZAS POPULARES FONDOS DE TERCEROS RECAUDAC", "spi": "NO", "sci": "NO"}, {"c": "0189", "n": "MUNICIPIO JUNIN", "spi": "NO", "sci": "NO"}, {"c": "0190", "n": "CCU CJO NACIONAL COMPETENCIAS UNICEF-PROMOCION POL", "spi": "NO", "sci": "NO"}, {"c": "0191", "n": "CELEC EP TRANSELECTRIC QUITO", "spi": "NO", "sci": "NO"}, {"c": "0192", "n": "UNIV. NAC. LOJA REMUNERACIONES", "spi": "NO", "sci": "NO"}, {"c": "0193", "n": "COMITE DE PROMOCION SOCIAL DEL CANTON MEJIA", "spi": "NO", "sci": "NO"}, {"c": "0194", "n": "MERCAPITAL CASA DE VALORES S.A.", "spi": "NO", "sci": "NO"}, {"c": "0195", "n": "ETAPA CUENCA BID", "spi": "NO", "sci": "NO"}, {"c": "0196", "n": "EP TAME PAGO PROVEEDORES", "spi": "NO", "sci": "NO"}, {"c": "0197", "n": "FIDEIC. PROG. PROTECCION SOCIAL CFN MIES Y OTROS", "spi": "NO", "sci": "NO"}, {"c": "0198", "n": "FIDEIC. DESARR. CENTRO HISTOR.QUITO", "spi": "NO", "sci": "NO"}, {"c": "0199", "n": "FIDEI PROQUITO CFN MDMQ", "spi": "NO", "sci": "NO"}, {"c": "0200", "n": "CJO PROV AZUAY BID ATN OC 1286 RESULTADO DESARROLL", "spi": "NO", "sci": "NO"}, {"c": "0201", "n": "CONSEJO PROV AZUAY VIAS PARTICIPATIVAS", "spi": "NO", "sci": "NO"}, {"c": "0202", "n": "CONAFIPS CORP.NAL.FINANZAS POPULARES Y SOLIDARIAS", "spi": "NO", "sci": "NO"}, {"c": "0203", "n": "ASOC GOB PQ GUAYAS ASOGOPARG", "spi": "NO", "sci": "NO"}, {"c": "0204", "n": "Coop Ah y Credito Ambato Ltda", "spi": "SI", "sci": "SI"}, {"c": "0205", "n": "COOPE AHO Y CRED PADRE JULIAN LORENTE LTDA", "spi": "SI", "sci": "SI"}, {"c": "0206", "n": "EXTERNALIZACION DE SERVICIOS S.A. EXERSA B.D.H.", "spi": "NO", "sci": "NO"}, {"c": "0207", "n": "CP TUNGURAHUA FDO PARAMOS TUNGURAHUA Y LUCHA CONTR", "spi": "NO", "sci": "NO"}, {"c": "0208", "n": "IESS TES NAC FONDO PRESTACIONAL", "spi": "NO", "sci": "NO"}, {"c": "0209", "n": "CELEC EP TERMOPICHINCHA QUITO", "spi": "NO", "sci": "NO"}, {"c": "0210", "n": "FIDEIC. ELECTRICA GUAYAQUIL CFN-EMP ELEC GUAYAQUIL", "spi": "NO", "sci": "NO"}, {"c": "0211", "n": "GAD SAN FCO. PUEBLO VIEJO PNUD-HUMEDAL", "spi": "NO", "sci": "NO"}, {"c": "1015", "n": "DINERS/VISA INTERDIN/DISCOVER - Transferencias EnL", "spi": "SI", "sci": "NO"}, {"c": "0212", "n": "CCU PROG REPAPARACION AMBIENTAL SOCIAL", "spi": "NO", "sci": "NO"}, {"c": "0213", "n": "EMPRESA PUBLICA METROPOLITANA DE ASEO", "spi": "NO", "sci": "NO"}, {"c": "0214", "n": "COOP AHO Y CRED EDUCADORES DE CHIMBORAZO", "spi": "SI", "sci": "SI"}, {"c": "0215", "n": "FIDEIC. MERC. ADM. EMPRESA ELECTRICA QUITO S. A. -", "spi": "NO", "sci": "NO"}, {"c": "0216", "n": "CCU MIN TURISMO PROMOCION TURISTICA DEL ECUADOR -F", "spi": "NO", "sci": "NO"}, {"c": "0217", "n": "CCU MIN TURISMO PROMOCION TURISTICA DEL ECUADOR -F", "spi": "NO", "sci": "NO"}, {"c": "0218", "n": "CNT EP PICHINCHA", "spi": "NO", "sci": "NO"}, {"c": "0219", "n": "CNT EP PICHINCHA", "spi": "NO", "sci": "NO"}, {"c": "0220", "n": "FIDEIC. PROMUJERES/CFN-COMISION TRANSICION Y OTROS", "spi": "NO", "sci": "NO"}, {"c": "0221", "n": "COOP DE AHO Y CRED SAN MIGUEL DE LOS BANCOS", "spi": "SI", "sci": "SI"}, {"c": "0222", "n": "COOP AH Y CR SAN ANTONIO LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0223", "n": "COOP DE AH Y CR COOPERA LTDA.", "spi": "NO", "sci": "NO"}, {"c": "0224", "n": "FIDEIC CENTROSUR-FOND.PCHA-EMP ELEC REGIONAL CENTR", "spi": "NO", "sci": "NO"}, {"c": "0225", "n": "FIDEIC EMELNORTE-FID PACIFICO-EMELNORTE S.A. COMPR", "spi": "NO", "sci": "NO"}, {"c": "0226", "n": "COMISION DE TRANSITO DEL ECUADOR", "spi": "NO", "sci": "NO"}, {"c": "0227", "n": "CCU - INSTITUTO SUPERIOR TECNOLOGIO SECAP - AMBATO", "spi": "NO", "sci": "NO"}, {"c": "0228", "n": "MUN. DE DISTRITO METROP. DE QUITO - CORPAIRE", "spi": "NO", "sci": "NO"}, {"c": "0229", "n": "COOP AH Y CRJUAN PIO MORA LTDA", "spi": "SI", "sci": "SI"}, {"c": "0230", "n": "COOP AH Y CR EDUCADORES DE PASTAZA LTDA", "spi": "SI", "sci": "SI"}, {"c": "0231", "n": "CONSJ PROVIN PICHINCHA FONDO COMUN", "spi": "NO", "sci": "NO"}, {"c": "0232", "n": "EP-EM MERCADO MAYORISTA DE AMBATO", "spi": "NO", "sci": "NO"}, {"c": "0233", "n": "COOPE.CAMARA DE COMERCIO DE AMBATO", "spi": "SI", "sci": "SI"}, {"c": "0234", "n": "CCU CJO JUDICATURA TASAS JUDICIALES", "spi": "NO", "sci": "NO"}, {"c": "0235", "n": "MASVALORES CASA DE VALORES S.A. CAVAMASA", "spi": "NO", "sci": "NO"}, {"c": "0236", "n": "CNEL EP SUCUMBIOS RECAUDACION", "spi": "NO", "sci": "NO"}, {"c": "0237", "n": "FIDEIC.ELEPCO-FIDUC.FONDOS PCHA. S.A.-EMP.ELEC.PRO", "spi": "NO", "sci": "NO"}, {"c": "0238", "n": "FIDEIC. E.E.R.S.A. FID FONDOS PCHA. S.A. EMP. ELEC", "spi": "NO", "sci": "NO"}, {"c": "0239", "n": "CCU AGENCIA NACIONAL DE TRANSITO", "spi": "NO", "sci": "NO"}, {"c": "0240", "n": "FERROCARRILES DEL ECUADOR EMPRESA PUBLICA - FEEP", "spi": "NO", "sci": "NO"}, {"c": "0241", "n": "CCU - ESCUELA POLITECNICA NACIONAL - EPN - AUTOGES", "spi": "NO", "sci": "NO"}, {"c": "0242", "n": "IECE", "spi": "NO", "sci": "NO"}, {"c": "0243", "n": "GOB.AUT.DESC.MUN. RUMINAHUI - GADMUR", "spi": "NO", "sci": "NO"}, {"c": "0244", "n": "EPMMOP - PROY. REGULACION ESPACIO PUBLICO", "spi": "NO", "sci": "NO"}, {"c": "0245", "n": "EPMMOP - PROYECTO SISTEMA INTEGRADO DE MOVILIDAD", "spi": "NO", "sci": "NO"}, {"c": "0246", "n": "CCU - DIR. NAC. REHABILITACION SOCIAL", "spi": "NO", "sci": "NO"}, {"c": "0247", "n": "EP A.POTABLE ALCANT. ANTONIO ANTE EAPAL EP", "spi": "NO", "sci": "NO"}, {"c": "0248", "n": "MUN. RIOBAMBA", "spi": "NO", "sci": "NO"}, {"c": "0249", "n": "CCU SRI COACTIVAS FONDO DE TERCEROS", "spi": "NO", "sci": "NO"}, {"c": "0250", "n": "EMPRESA PUBLICA DE TURISMO COTACACHI EP", "spi": "NO", "sci": "NO"}, {"c": "0251", "n": "CCU U.CENTRAL FACULTAD ING. QUIMICA - AUTOGESTION", "spi": "NO", "sci": "NO"}, {"c": "0252", "n": "CNEL EP SANTO DOMINGO RECAUDACION", "spi": "NO", "sci": "NO"}, {"c": "0253", "n": "CCU SETEC SECR TEC CAPACITAC FORMAC PROFESIO", "spi": "NO", "sci": "NO"}, {"c": "0254", "n": "CASA DE VALORES ADVFIN SA", "spi": "NO", "sci": "NO"}, {"c": "0255", "n": "CCU CORD REGIONAL CENTRO MIN INDUSTRIAS Y PRODUCTI", "spi": "NO", "sci": "NO"}, {"c": "0256", "n": "MUNICIPIO DURAN", "spi": "NO", "sci": "NO"}, {"c": "0257", "n": "COOP AH Y CR COCA LTDA", "spi": "SI", "sci": "SI"}, {"c": "0258", "n": "MUN GUAYAQUIL CTA GENERAL", "spi": "NO", "sci": "NO"}, {"c": "0259", "n": "CCU U CENTRAL FACULTAD DE CULTURA FISICA", "spi": "NO", "sci": "NO"}, {"c": "0260", "n": "CCU COL. PROV. DEL AZUAY", "spi": "NO", "sci": "NO"}, {"c": "0261", "n": "UNIDAD METROPOLITANA SALUD CENTRO", "spi": "NO", "sci": "NO"}, {"c": "0262", "n": "MUN. QUITO DIST.METROP. TUMBACO", "spi": "NO", "sci": "NO"}, {"c": "0263", "n": "COOP. DE AHORRO Y CREDITO MUSHUC RUNA LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0264", "n": "MUN.DURAN - CUERPO DE BOMBEROS", "spi": "NO", "sci": "NO"}, {"c": "0265", "n": "CCU - CONSEJO NACIONAL CONTRA LAVADO DE ACTIVOS -", "spi": "NO", "sci": "NO"}, {"c": "0266", "n": "VECTOR GLOBAL WMG CASA DE VALORES S.A.", "spi": "NO", "sci": "NO"}, {"c": "0267", "n": "GAD MUN MONTUFAR - TECNALIA - ECONOMIAS CREATIVAS", "spi": "NO", "sci": "NO"}, {"c": "0268", "n": "EP PETROECUADOR-INGRESOS", "spi": "NO", "sci": "NO"}, {"c": "0269", "n": "FLACSO SEDE ECUADOR", "spi": "NO", "sci": "NO"}, {"c": "0270", "n": "COOP AH Y CR CREDIAMIGO", "spi": "SI", "sci": "SI"}, {"c": "0271", "n": "DCV BCE SPL", "spi": "NO", "sci": "NO"}, {"c": "0272", "n": "MUN. ANT.ANTE", "spi": "NO", "sci": "NO"}, {"c": "0273", "n": "CCU DIR PROV CJO JUDICATURA PICHINCHA RECAUDACIONE", "spi": "NO", "sci": "NO"}, {"c": "0274", "n": "GAD MUN. PLAYAS", "spi": "NO", "sci": "NO"}, {"c": "0275", "n": "COOP. DE AHORRO Y CREDITO NUEVA HUANCAVILCA LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0276", "n": "JUNTA PARR. CRUCITA", "spi": "NO", "sci": "NO"}, {"c": "0277", "n": "FIDEICOMISO DE PRIMERA TITULARIZACION DE FLUJOS SA", "spi": "NO", "sci": "NO"}, {"c": "0278", "n": "BANRED SA", "spi": "NO", "sci": "NO"}, {"c": "0279", "n": "COOP DE AH Y CR GUACHAPALA LTDA", "spi": "NO", "sci": "NO"}, {"c": "0280", "n": "CCU FAC CIENCIAS AGROPECUARIAS ESPE STO. DOMINGO", "spi": "NO", "sci": "NO"}, {"c": "0281", "n": "CCU SUPERINTENDENCIA INFORMACION Y COMUNICACION", "spi": "NO", "sci": "NO"}, {"c": "0282", "n": "CCU COL DE BACHILLERATO CIUDAD DE TIWINTZA AMAZONI", "spi": "NO", "sci": "NO"}, {"c": "0283", "n": "EP FABRICA IMBABURA EP", "spi": "NO", "sci": "NO"}, {"c": "0284", "n": "GAD. MUN. MANTA 1", "spi": "NO", "sci": "NO"}, {"c": "0285", "n": "SPI-BCE-ENTIDAD DE CERTIFICACION UIO", "spi": "NO", "sci": "NO"}, {"c": "0287", "n": "PATRONATO PROVINCIAL DE TUNGURAHUA", "spi": "NO", "sci": "NO"}, {"c": "0288", "n": "SPI BCE - DEUDA PUBLICA INTERNA UIO", "spi": "NO", "sci": "NO"}, {"c": "0289", "n": "EP-EMAPA-A-AMBATO", "spi": "NO", "sci": "NO"}, {"c": "0290", "n": "FID TITULARIZACION DE FLUJOS NAIQ METRO DE QUITO E", "spi": "NO", "sci": "NO"}, {"c": "0291", "n": "COOP. DE AH Y CR LA INMACULADA DE SAN PLACIDO LTDA", "spi": "SI", "sci": "SI"}, {"c": "0293", "n": "COOP. DE A Y C. LUZ DEL VALLE", "spi": "SI", "sci": "SI"}, {"c": "0294", "n": "CNEL EP SANTA ELENA RECAUDACION", "spi": "NO", "sci": "NO"}, {"c": "0295", "n": "COOPERATIVA DE AHORRO Y CREDITO LA BENEFICA LTDA", "spi": "SI", "sci": "SI"}, {"c": "0296", "n": "COOPERATIVA DE AHORRO Y CREDITO FERNANDO DAQUILEMA", "spi": "SI", "sci": "SI"}, {"c": "0297", "n": "CNEL EP GUAYAS LOS RIOS RECAUDACION", "spi": "NO", "sci": "NO"}, {"c": "0298", "n": "CCU-FOND. DE TERC. DESCENT-GARANT ADUANERAS SENAE", "spi": "NO", "sci": "NO"}, {"c": "0299", "n": "COOP  DE AHORRO Y CREDITO LA MERCED LTDA", "spi": "SI", "sci": "SI"}, {"c": "0300", "n": "COOP. DE AHORRO Y CREDITO PEDRO MONCAYO LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0301", "n": "COOP. DE AHORRO Y CREDITO LOS ANDES LATINOS LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0302", "n": "COOP. DE A Y C GUAMOTE LTDA", "spi": "SI", "sci": "SI"}, {"c": "0303", "n": "COOP. DE A. Y C. CREDISOCIO", "spi": "SI", "sci": "SI"}, {"c": "0304", "n": "CCU TESORIO NACIONAL RECURSOS POR FUERA BCE-FT", "spi": "NO", "sci": "NO"}, {"c": "0305", "n": "CUERPO BOMBEROS QUITO", "spi": "NO", "sci": "NO"}, {"c": "0306", "n": "COOP. DE A. Y C. CAMARA DE COMERCIO SANTO DOMINGO", "spi": "SI", "sci": "SI"}, {"c": "0307", "n": "MANCOMUNIDAD MUN SUROCCIDENTE LOJA BOSQUE SECO", "spi": "NO", "sci": "NO"}, {"c": "0308", "n": "COOP DE A Y CR CORPORACION CENTRO LTDA", "spi": "SI", "sci": "SI"}, {"c": "0309", "n": "COOP DE A. Y C. ANTORCHA LTDA", "spi": "NO", "sci": "SI"}, {"c": "0311", "n": "COOP AHORRO Y CREDITO SAN GABRIEL LTDA", "spi": "SI", "sci": "SI"}, {"c": "0312", "n": "COOP AHORRO Y CREDI MUJERES UNIDAS TANTANAKUSHKA W", "spi": "SI", "sci": "SI"}, {"c": "0313", "n": "COOPERATIVA DE AHORRO Y CREDITO ARTESANOS LTDA", "spi": "SI", "sci": "SI"}, {"c": "0314", "n": "COOPERATIVA DE AHORRO Y CREDITO SANTA ANITA LTDA", "spi": "SI", "sci": "SI"}, {"c": "0315", "n": "COOP. DE A. Y C. 13 DE ABRIL LTDA", "spi": "SI", "sci": "SI"}, {"c": "0316", "n": "COOP. DE AHORRO Y CREDITO PILAHUIN TIO LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0317", "n": "COOPERATIVA DE AHORRO Y CREDITO PILAHUIN", "spi": "NO", "sci": "SI"}, {"c": "0318", "n": "COOP. DE A. Y C. COOPAC AUSTRO LTDA -MIESS", "spi": "SI", "sci": "SI"}, {"c": "0319", "n": "COOPERATIVA DE AHORRO Y CREDITO CREA LTDA -MIES", "spi": "SI", "sci": "SI"}, {"c": "0320", "n": "COOP. DE A. Y C. CHIBULEO LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0321", "n": "COOP. AHORRO Y CREDITO FAMILIA AUSTRAL", "spi": "NO", "sci": "NO"}, {"c": "0322", "n": "COOP.DE AHORRO Y CREDITO HUAYCO PUNGO LTDA.", "spi": "NO", "sci": "SI"}, {"c": "0323", "n": "COOP. DE AHORRO Y CREDITO 4 DE OCTUBRE LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0324", "n": "COOP AHORRO Y CREDITO SAN ISIDRO LTDA", "spi": "SI", "sci": "SI"}, {"c": "0326", "n": "ECUABURSATIL CASA DE VALORES S.A.", "spi": "NO", "sci": "NO"}, {"c": "0327", "n": "COOP. AHORRO Y CREDITO SEMILLA DEL PROGRESO LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0328", "n": "COOP. DE AHORRO Y CREDITO HUAICANA LTDA", "spi": "SI", "sci": "SI"}, {"c": "0330", "n": "FIDEIC FONDO NACIONAL DE GARANTIAS  CFN  FIDUECUAD", "spi": "NO", "sci": "NO"}, {"c": "0331", "n": "COOP. DE A. Y C. ABDON CALDERON LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0332", "n": "REPRESENTACIONES ORDONEZ Y NEGRETE S.A. REPORNE", "spi": "NO", "sci": "NO"}, {"c": "0333", "n": "FONDO INTEGRACION CADENAS AGROPRODUC FICA CFN MAGA", "spi": "NO", "sci": "NO"}, {"c": "0334", "n": "FIDEIC FONAG  EPMAPS-ENLACE NEGOCIOS FIDUCIARIOS S", "spi": "NO", "sci": "NO"}, {"c": "0335", "n": "COOPERATIVA 15 DE AGOSTO PILACOTO", "spi": "NO", "sci": "NO"}, {"c": "0336", "n": "SPI-BCE RECUPERACION FINANCIERA QUITO", "spi": "NO", "sci": "NO"}, {"c": "0337", "n": "CNEL EP MANABI RECAUDACION", "spi": "NO", "sci": "NO"}, {"c": "0338", "n": "COOPERATIVA DE AHORRO Y CREDITO PUCARA LTDA", "spi": "SI", "sci": "SI"}, {"c": "0339", "n": "FIDEICOMISO BIESS  INAQUITO LOTE A", "spi": "NO", "sci": "NO"}, {"c": "0340", "n": "FIDEICOMISO BIESS - INAQUITO SEDE SOCIAL", "spi": "NO", "sci": "NO"}, {"c": "0341", "n": "COOPERATIVA DE AHORRO Y CREDITO MULTIEMPRESARIAL L", "spi": "SI", "sci": "SI"}, {"c": "0342", "n": "COOP DE A Y C SAN JUAN DE COTOGCHOA", "spi": "SI", "sci": "SI"}, {"c": "0343", "n": "GAD P PICHINCHA / PNUD MOVILIDAD HUMANA", "spi": "NO", "sci": "NO"}, {"c": "0344", "n": "GAD PROV CARCHI/PNUD MANEJO MICROCUENCAS", "spi": "NO", "sci": "NO"}, {"c": "0345", "n": "CCU ESPOCH MAE DN", "spi": "NO", "sci": "NO"}, {"c": "0346", "n": "CJO PROV IMBABURA PNUD MOVILIDAD HUMANA ZONA NORTE", "spi": "NO", "sci": "NO"}, {"c": "0347", "n": "CASA DE VALORES VALUE SA", "spi": "NO", "sci": "NO"}, {"c": "0348", "n": "ACCIVAL SA", "spi": "NO", "sci": "NO"}, {"c": "0349", "n": "CASA DE VALORES BANRIO SA", "spi": "NO", "sci": "NO"}, {"c": "0350", "n": "GAD PROV PICHINCHA/UNICEF CAP INSTITUCIONALES 2014", "spi": "NO", "sci": "NO"}, {"c": "0351", "n": "PRODUCTORA CARTONERA S.A.", "spi": "NO", "sci": "NO"}, {"c": "0352", "n": "GAD PROV EL ORO", "spi": "NO", "sci": "NO"}, {"c": "0353", "n": "COOPERATIVA DE AHORRO Y CREDITO MINGA LTDA", "spi": "SI", "sci": "SI"}, {"c": "0354", "n": "COOP DE AH Y CR ERCO LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0355", "n": "COOP DE AHORRO Y CREDITO SANTA ISABEL LTDA", "spi": "SI", "sci": "SI"}, {"c": "0356", "n": "CCU COORDINACION REGIONAL PACIFICO MIPRO", "spi": "NO", "sci": "NO"}, {"c": "0357", "n": "IESS TES NAC DIRECCION GENERAL ADMINISTRADORA", "spi": "NO", "sci": "NO"}, {"c": "0358", "n": "MUNICIPIO QUITO DIST METROP QUITUMBE", "spi": "NO", "sci": "NO"}, {"c": "0359", "n": "COOP. DE A. Y C. LUCHA CAMPESINA LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0360", "n": "CCU MIN AMBIENTE BDE 2CONV MANEJ RESIDUOS SOLIDOS", "spi": "NO", "sci": "NO"}, {"c": "0361", "n": "FLOTA PETROLERA ECUATORIANA EP FLOPEC", "spi": "NO", "sci": "NO"}, {"c": "0362", "n": "EMPRESA ELECTRICA RIOBAMBA EERSA OPERACIONES", "spi": "NO", "sci": "NO"}, {"c": "0363", "n": "MIES CUERPO DE BOMBEROS COLTA", "spi": "NO", "sci": "NO"}, {"c": "0364", "n": "GAD MUN BANOS DE AGUA SANTA", "spi": "NO", "sci": "NO"}, {"c": "0365", "n": "GAD MUN BANOS DE AGUA SANTA", "spi": "NO", "sci": "NO"}, {"c": "0366", "n": "FIDEICOMISO TITULARIZACION DE FLUJOS EDESA", "spi": "NO", "sci": "NO"}, {"c": "0367", "n": "FIDEIC - MERCANTIL GARANTIA CEM DRENAJE PLUVIAL -", "spi": "NO", "sci": "NO"}, {"c": "0368", "n": "COOP AH Y CR ANDINA LTDA", "spi": "SI", "sci": "SI"}, {"c": "0369", "n": "BCE DINERO ELECTRONICO", "spi": "NO", "sci": "NO"}, {"c": "0370", "n": "GAD MUN EL CHACO", "spi": "NO", "sci": "NO"}, {"c": "0372", "n": "COOP DE AH Y CR NUEVA ESPERANZA", "spi": "SI", "sci": "SI"}, {"c": "0373", "n": "COOP. DE AH Y CR FORTUNA - MIES", "spi": "SI", "sci": "SI"}, {"c": "0374", "n": "FIDEICOMISO RIELES DE MONAY", "spi": "NO", "sci": "NO"}, {"c": "0376", "n": "DUPOCSA PROTECTORES QUIMICOS PARA EL CAMPO S.A.", "spi": "NO", "sci": "NO"}, {"c": "0377", "n": "FIRMESA INDUSTRIAL CIA LTDA", "spi": "NO", "sci": "NO"}, {"c": "0379", "n": "MUNICIPIO LOJA-FIDEICOMISO FONDO REGIONAL DEL AGUA", "spi": "NO", "sci": "NO"}, {"c": "0380", "n": "IESS TES NAC FONDO PRESTACIONAL SISTEMA DE PENSION", "spi": "NO", "sci": "NO"}, {"c": "0382", "n": "CCOP AH Y CR HUINARA LTDA - MIES", "spi": "NO", "sci": "NO"}, {"c": "0384", "n": "REAL CASA DE VALORES DE GUAYAQUIL", "spi": "NO", "sci": "NO"}, {"c": "0292", "n": "CNEL EP ESMERALDAS RECAUDACION", "spi": "NO", "sci": "NO"}, {"c": "0385", "n": "EMBAJADA DE RUSIA USD", "spi": "NO", "sci": "NO"}, {"c": "0386", "n": "FIDEIC FONOPA CFN ETAPA OTROS", "spi": "NO", "sci": "NO"}, {"c": "0387", "n": "FLORALP S.A.", "spi": "NO", "sci": "NO"}, {"c": "0388", "n": "FIDEICOMISO BIESS LA PLAYA", "spi": "NO", "sci": "NO"}, {"c": "0389", "n": "MUN QUITO DIST METROP CENTRO", "spi": "NO", "sci": "NO"}, {"c": "0390", "n": "CCU COOR ZONAL 6 MIPRO", "spi": "NO", "sci": "NO"}, {"c": "0391", "n": "AGENCIA METROPOLITANA CONTROL TRANSPORTE Y SEGURID", "spi": "NO", "sci": "NO"}, {"c": "0392", "n": "MUN LIMON INDANZA", "spi": "NO", "sci": "NO"}, {"c": "0393", "n": "FID.ADM RECURSOS CONSERV MEDIO AMB REPSOL YPF ECUA", "spi": "NO", "sci": "NO"}, {"c": "0394", "n": "CASA DE VALORES APOLO SA", "spi": "NO", "sci": "NO"}, {"c": "0395", "n": "COOP DE AHORRO Y CREDITO PROVIDA", "spi": "SI", "sci": "SI"}, {"c": "0396", "n": "FIDEICOMISO MERCANTIL CTH7", "spi": "NO", "sci": "NO"}, {"c": "0397", "n": "COOPERATIVA DE AHORRO Y CREDITO LAS LAGUNAS-MIESS", "spi": "SI", "sci": "SI"}, {"c": "0398", "n": "CCU MIN TURISMO", "spi": "NO", "sci": "NO"}, {"c": "0399", "n": "FIDEIC.MERC.ENERGIA RENOVABLE GALAPAGOS CFN-MEER Y", "spi": "NO", "sci": "NO"}, {"c": "0400", "n": "FIDEIC MERC INMOBIL STO DOMINGO CFN GAD MUN STO DO", "spi": "NO", "sci": "NO"}, {"c": "0401", "n": "FID MERC FDOS SEGURO DEP SECTOR FINAN COSEDE CFN P", "spi": "NO", "sci": "NO"}, {"c": "0402", "n": "FIDEC FONDEPYME CFN MIPRO", "spi": "NO", "sci": "NO"}, {"c": "0403", "n": "CNEL EP U NEG GUAYAQUIL RECAUDACIONES", "spi": "NO", "sci": "NO"}, {"c": "0404", "n": "COOP DE A Y C FUTURO LAMANENSE", "spi": "SI", "sci": "SI"}, {"c": "0405", "n": "COOPERATIVA DE AHORO Y CREDITO VISION DE LOS ANDES", "spi": "SI", "sci": "SI"}, {"c": "0406", "n": "COOP A Y C UNION EL EJIDO", "spi": "SI", "sci": "SI"}, {"c": "0407", "n": "COOP A Y C VILCABAMBA CACVIL", "spi": "SI", "sci": "SI"}, {"c": "0408", "n": "COOP A Y C CADECOG GONZANAMA", "spi": "SI", "sci": "SI"}, {"c": "0409", "n": "FIDEI PRIMERA TITULARIZACION DE FLUJOS RENTAS PROA", "spi": "NO", "sci": "NO"}, {"c": "0410", "n": "DEXICORP SA", "spi": "NO", "sci": "NO"}, {"c": "0411", "n": "ENERGY PALMA ENERGYPALMA S.A.", "spi": "NO", "sci": "NO"}, {"c": "0412", "n": "FIDEICOMISO TITULARIZACION DE FLUJOS JAHER", "spi": "NO", "sci": "NO"}, {"c": "0413", "n": "CCU EP CNEL EP LOS RIOS RECAUDACION", "spi": "NO", "sci": "NO"}, {"c": "0414", "n": "SEGUNDO FIDEICOMISO MERCANTIL DE TITULARIZACION DE", "spi": "NO", "sci": "NO"}, {"c": "0415", "n": "CCU EP EL TELEGRAFO", "spi": "NO", "sci": "NO"}, {"c": "0416", "n": "CCU EP CNEL EP MILAGRO RECAUDACION", "spi": "NO", "sci": "NO"}, {"c": "0417", "n": "FIDEICOMISO PRIMERA TITULARIZACION DE FLUJOS AZEND", "spi": "NO", "sci": "NO"}, {"c": "0418", "n": "RED TRANSACCIONAL COOPERATIVA  SA RTC BDH", "spi": "NO", "sci": "NO"}, {"c": "0420", "n": "CCU EP CNEL EP EL ORO RECAUDACION", "spi": "NO", "sci": "NO"}, {"c": "0421", "n": "NOVACERO S.A.", "spi": "NO", "sci": "NO"}, {"c": "0422", "n": "FID TENENCIA ADMINISTRACION Y GESTION INMOBILIARIA", "spi": "NO", "sci": "NO"}, {"c": "0423", "n": "MUN DE TULCAN", "spi": "NO", "sci": "NO"}, {"c": "0424", "n": "EP MUNICIPAL DE TRANSITO GUAYAQUIL", "spi": "NO", "sci": "NO"}, {"c": "0425", "n": "CCU SUPERINTENDENCIA ECONOMIA POPULAR Y SOLIDARIA", "spi": "NO", "sci": "NO"}, {"c": "0426", "n": "COOP. DE AHORRO Y CREDITO SAN MIGUEL DE PALLATANGA", "spi": "SI", "sci": "SI"}, {"c": "0427", "n": "FIDEICOMISO BIESS LAS VEGAS", "spi": "NO", "sci": "NO"}, {"c": "0428", "n": "UNIV. ANDINA SIMON BOLIVAR", "spi": "NO", "sci": "NO"}, {"c": "0429", "n": "INMOVALOR CASA DE VALORES SA", "spi": "NO", "sci": "NO"}, {"c": "0430", "n": "COOP DE AHORRO Y CREDITO DE LA PEQUENA EMPRESA DE", "spi": "NO", "sci": "NO"}, {"c": "0431", "n": "COOP DE A Y C SANTA ANA DE NAYON", "spi": "SI", "sci": "SI"}, {"c": "0432", "n": "COOP A Y C ESPERANZA Y PROGRESO DEL VALLE", "spi": "SI", "sci": "SI"}, {"c": "0433", "n": "FIDEICOMISO TERCERA TITULARIZACION DE FLUJOS CFN", "spi": "NO", "sci": "NO"}, {"c": "0434", "n": "CCU POLICIA NAC. DIRECCION NACIONAL DE SEGURIDAD P", "spi": "NO", "sci": "NO"}, {"c": "0435", "n": "COOP DE AH Y CR AGRICOLA JUNIN LTDA", "spi": "NO", "sci": "SI"}, {"c": "0436", "n": "RED TRANSACCIONAL COOP S.A. RTC-PENSIONES ALIMENTI", "spi": "NO", "sci": "NO"}, {"c": "0437", "n": "HOLDUNPARTNERS CASA DE VALORES S.A.", "spi": "NO", "sci": "NO"}, {"c": "0438", "n": "FINANCIERA - DE LA REPUBLICA G  FIRESA", "spi": "NO", "sci": "NO"}, {"c": "0439", "n": "CCU - MIDUVI TUNGURAHUA BID", "spi": "NO", "sci": "NO"}, {"c": "0440", "n": "COOP. DE AH Y CR 1 DE JULIO", "spi": "SI", "sci": "SI"}, {"c": "0442", "n": "IESS TES.NAC.FONDO PRESTACIONAL RIESGOS DEL TRABAJ", "spi": "NO", "sci": "NO"}, {"c": "0443", "n": "ISSPOL-RIM", "spi": "NO", "sci": "NO"}, {"c": "0444", "n": "SPI BCE ENTIDAD DE CERTIFICACION GYE", "spi": "NO", "sci": "NO"}, {"c": "0445", "n": "SANTA FE CASA DE VALORES SA SATAFEVALORES", "spi": "NO", "sci": "NO"}, {"c": "0446", "n": "COOP.DE AHORRO Y CREDITO MICROEMPRESARIAL SUCRE", "spi": "SI", "sci": "SI"}, {"c": "0447", "n": "FIDEICOMISO DE LA SEGUNDA TITULARIZACION DE FLUJOS", "spi": "NO", "sci": "NO"}, {"c": "0448", "n": "PATRONATO ACCION SOCIAL GPI/PNUD - MOVILIDAD HUMAN", "spi": "NO", "sci": "NO"}, {"c": "0449", "n": "FIDEIC. FONDO PATRIMONIAL ESPOL-ESPOL -FUTURFID AD", "spi": "NO", "sci": "NO"}, {"c": "0450", "n": "MERCHANTVALORES CASA DE VALORES SA", "spi": "NO", "sci": "NO"}, {"c": "0451", "n": "EMPRESA HIDROMIRA CARCHI EP", "spi": "NO", "sci": "NO"}, {"c": "0453", "n": "BANCO DE DESARROLLO DEL ECUADOR B.P.", "spi": "NO", "sci": "NO"}, {"c": "0454", "n": "CCU EP CNEL EP BOLIVAR RECAUDACION", "spi": "NO", "sci": "NO"}, {"c": "0455", "n": "JUNTA DE BENEFICENCIA GUAYAQUIL", "spi": "NO", "sci": "NO"}, {"c": "0456", "n": "CCU EP YACHAY", "spi": "NO", "sci": "NO"}, {"c": "0457", "n": "COOP. DE AH Y CR TEXTIL 14 DE MARZO", "spi": "SI", "sci": "SI"}, {"c": "0458", "n": "CCU SERV. ECUATORIANO DE NORMALIZACION", "spi": "NO", "sci": "NO"}, {"c": "0459", "n": "MUN LAGO AGRIO", "spi": "NO", "sci": "NO"}, {"c": "0460", "n": "SUPRAPLAST SA", "spi": "NO", "sci": "NO"}, {"c": "0461", "n": "COOP. DE AH Y CR CAMARA DE COMERCIO RIOBAMBA", "spi": "NO", "sci": "SI"}, {"c": "0066", "n": "BANECUADOR B.P.", "spi": "SI", "sci": "SI"}, {"c": "0463", "n": "FIDASA", "spi": "NO", "sci": "NO"}, {"c": "0465", "n": "CCU EP CELEC EP HIDROAGOYAN - AMBATO", "spi": "NO", "sci": "NO"}, {"c": "0466", "n": "DANIELCOM EQUIPMENT SUPPLY SA", "spi": "NO", "sci": "NO"}, {"c": "0467", "n": "COOP. DE AH Y CR INDIGENA SAC LTDA", "spi": "SI", "sci": "SI"}, {"c": "0468", "n": "COOP. DE AH Y CR LAS NAVES", "spi": "NO", "sci": "NO"}, {"c": "0469", "n": "COOP. AH Y CR NUEVOS HORIZONTES EL ORO LTDA", "spi": "NO", "sci": "NO"}, {"c": "0470", "n": "COOP. DE AH Y CR FOCLA", "spi": "SI", "sci": "SI"}, {"c": "0471", "n": "BIESS FONDOS PREVISIONALES CERRADOS INVERSIONES", "spi": "NO", "sci": "NO"}, {"c": "0472", "n": "FOND RENT DE CESANTIA BIESS", "spi": "NO", "sci": "NO"}, {"c": "0473", "n": "BIESS FONDO DE CAPITALIZACION DE FONDOS DE RESERVA", "spi": "NO", "sci": "NO"}, {"c": "0474", "n": "CCU U TEC DE AMBATO UNID CENTRALIZADA PRESTAC SERV", "spi": "NO", "sci": "NO"}, {"c": "0475", "n": "EXTRACTORA AGRICOLA RIO MANSO EXA S.A.", "spi": "NO", "sci": "NO"}, {"c": "0476", "n": "EXTRACTORA AGRICOLA RIO MANSO EXA S.A.", "spi": "NO", "sci": "NO"}, {"c": "0477", "n": "EP ELECTRICA GUAYAQUIL RECAUDACION", "spi": "NO", "sci": "NO"}, {"c": "0478", "n": "EMP ELEC REG CENTRO SUR CANAR", "spi": "NO", "sci": "NO"}, {"c": "0479", "n": "COOP. DE AH Y CR SANTA LUCIA LTDA", "spi": "SI", "sci": "SI"}, {"c": "0480", "n": "COOP. DE AH Y CR FORTALEZA", "spi": "NO", "sci": "NO"}, {"c": "0481", "n": "KAPITAL ONE CASA DE VALORES SA KAOVALSA", "spi": "NO", "sci": "NO"}, {"c": "0482", "n": "RIPCONCIV CONSTRUCCIONES CIVILES CIA LTDA", "spi": "NO", "sci": "NO"}, {"c": "0483", "n": "EP MUN AGUA POTABLE ALCANTARILLADO SANITARIO AGUAP", "spi": "NO", "sci": "NO"}, {"c": "0484", "n": "EP MUN ASEO GESTION AMBIENTAL QUEVEDO EPMAGAQ", "spi": "NO", "sci": "NO"}, {"c": "0485", "n": "COOP. DE AH Y CR MASCOOP", "spi": "NO", "sci": "NO"}, {"c": "0486", "n": "COOP. DE AH Y CR CACPE CELICA", "spi": "SI", "sci": "SI"}, {"c": "0064", "n": "BANCO COOPNACIONAL SA", "spi": "SI", "sci": "SI"}, {"c": "0065", "n": "BANCO DESARROLLO DE LOS PUEBLOS S.A.", "spi": "SI", "sci": "SI"}, {"c": "0487", "n": "COOP. DE AH Y CR CACEC LTDA. COTOPAXI", "spi": "SI", "sci": "SI"}, {"c": "0488", "n": "COOP. DE AH Y CR MAGISTERIO MANABITA LIMITADA", "spi": "SI", "sci": "SI"}, {"c": "0489", "n": "COOP. DE AH Y CR ALFONSO JARAMILLO C.C.C.", "spi": "SI", "sci": "SI"}, {"c": "0490", "n": "GAD MUN ESMERALDAS BDE DONACION", "spi": "NO", "sci": "NO"}, {"c": "0491", "n": "FACULTAD DE CIENCIAS DE LA DISCAPACIDAD ATENCION P", "spi": "NO", "sci": "NO"}, {"c": "0492", "n": "EP MUN AGUA POTABLE ALCANTARILLADO MACHALA AGUAS", "spi": "NO", "sci": "NO"}, {"c": "0493", "n": "FEDERACION ECUATORIANA DE KARATE DO", "spi": "NO", "sci": "NO"}, {"c": "0495", "n": "SOC FINANCIERA INTERAMERICANA S.A.", "spi": "NO", "sci": "NO"}, {"c": "0496", "n": "CCU COSEDE FONDO SEGUROS PRIVADOS FT", "spi": "NO", "sci": "NO"}, {"c": "0497", "n": "CCU EP EMPRESA PUBLICA CORREOS DEL ECUADOR CDE E.P", "spi": "NO", "sci": "NO"}, {"c": "0498", "n": "COOP. DE AH Y CR PARA LA VIVIENDA ORDEN Y SEGURIDA", "spi": "SI", "sci": "SI"}, {"c": "0499", "n": "COOP. DE AH Y CR ECUAFUTURO LTDA.", "spi": "NO", "sci": "SI"}, {"c": "0500", "n": "FIDE FIMEMAAP Q CRED 1802 OC EC FIDUPACIFICO EPMAP", "spi": "NO", "sci": "NO"}, {"c": "0501", "n": "COOP. DE AH Y CR AFROECUATORIANA DE LA PEQ EMP LTD", "spi": "NO", "sci": "NO"}, {"c": "0502", "n": "INTERVALORES CASA DE VALORES SA", "spi": "NO", "sci": "NO"}, {"c": "0503", "n": "VENTURA CASA DE VALORES VENCASA SA", "spi": "NO", "sci": "NO"}, {"c": "0504", "n": "EPM PORTOVIAL", "spi": "NO", "sci": "NO"}, {"c": "0505", "n": "CASA DE VALORES DEL PACIFICO (VALPACIFICO SA) SA", "spi": "NO", "sci": "NO"}, {"c": "0506", "n": "COOP. DE AH Y CR VIRGEN DEL CISNE", "spi": "SI", "sci": "SI"}, {"c": "0507", "n": "COOP. DE AH Y CR DEL SINDICATO DE CHOFERES PROFESI", "spi": "NO", "sci": "NO"}, {"c": "0508", "n": "COOP. DE AH Y CR SANTA MARIA DE LA MANGA DEL CURA", "spi": "SI", "sci": "SI"}, {"c": "0509", "n": "COOP. DE AH Y CR 16 DE JULIO LTDA", "spi": "SI", "sci": "SI"}, {"c": "0510", "n": "COOP. DE AH Y CR METROPOLIS LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0511", "n": "COOP. DE AH. Y CR. SAN MARTIN DE TISALEO LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0512", "n": "COOP. DE AH Y CR EDUCADORES TULCAN LTDA", "spi": "SI", "sci": "SI"}, {"c": "0513", "n": "COOP. DE AH Y CR EDUCADORES DE ZAMORA CHINCHIPE", "spi": "SI", "sci": "SI"}, {"c": "0514", "n": "COOP. DE AH Y CR COOPARTAMOS LTDA", "spi": "NO", "sci": "SI"}, {"c": "0515", "n": "FONDO ADMINISTRATIVO DE INVERSION FONDO REAL", "spi": "NO", "sci": "NO"}, {"c": "0516", "n": "EP CONSTRUCCION MANABI CONSTRUYE-GOB. PROV. MANABI", "spi": "NO", "sci": "NO"}, {"c": "0517", "n": "COOP. DE AH Y CR LIMITADA MIFEX", "spi": "SI", "sci": "SI"}, {"c": "0518", "n": "ISSPOL FONDOS DE VIVIENDA", "spi": "NO", "sci": "NO"}, {"c": "0519", "n": "EMOV EP CUENCA TRANSP.TERRESTRE", "spi": "NO", "sci": "NO"}, {"c": "0520", "n": "COOP. DE AH Y CR SERVIDORES MUNICIPALES DE CUENCA", "spi": "SI", "sci": "SI"}, {"c": "0521", "n": "FID OBRAS TELEFONIA INTERAGUA EMAPAG INTEGRA ADM", "spi": "NO", "sci": "NO"}, {"c": "0522", "n": "COOP. DE AH Y CR EDUCADORES DE LOJA", "spi": "SI", "sci": "SI"}, {"c": "0523", "n": "FEDERAC. ECUAT. DE TIRO OLIMPICO", "spi": "NO", "sci": "NO"}, {"c": "0524", "n": "COOP. DE AH Y CR GRAMEEN AMAZONAS", "spi": "SI", "sci": "SI"}, {"c": "0525", "n": "COOP. DE AH Y CR PUERTO FRANCISCO DE ORELLANA", "spi": "SI", "sci": "SI"}, {"c": "0526", "n": "COOP. DE AH Y CR CAMARA DE COMERCIO JOYA DE LOS SA", "spi": "SI", "sci": "SI"}, {"c": "0027", "n": "DELBANK", "spi": "SI", "sci": "SI"}, {"c": "0527", "n": "HIDROPLAYAS EP", "spi": "NO", "sci": "NO"}, {"c": "0528", "n": "GAD MUN MANTA-BIFR 8289-EC MEJORA SERV.PUBLICOS MA", "spi": "NO", "sci": "NO"}, {"c": "0529", "n": "COOP. DE AH Y CR PADRE VICENTE PONCE RUBIO", "spi": "SI", "sci": "SI"}, {"c": "0530", "n": "COOP. DE AH Y CR DESARROLLO INTEGRAL LTDA", "spi": "NO", "sci": "NO"}, {"c": "0531", "n": "GAD.MUN.MANTA BDE DONACION", "spi": "NO", "sci": "NO"}, {"c": "0532", "n": "GAD.MUN.MANTA BDE CREDITO", "spi": "NO", "sci": "NO"}, {"c": "0533", "n": "COOP. DE AH Y CR ESPERANZA DEL FUTURO LTDA", "spi": "SI", "sci": "SI"}, {"c": "0534", "n": "COOP. AH Y CR SUMAK KAWSAY", "spi": "SI", "sci": "NO"}, {"c": "0535", "n": "COOP. AH Y CR VISIONFUND ECUADOR S. A.", "spi": "SI", "sci": "SI"}, {"c": "0536", "n": "OTECEL SA", "spi": "NO", "sci": "NO"}, {"c": "0537", "n": "COOP. AH Y CR SAN ANTONIO LTDA. - IMBABURA (MIES)", "spi": "SI", "sci": "SI"}, {"c": "0538", "n": "COOP DE AH Y CR ECUACREDITOS LTDA", "spi": "SI", "sci": "SI"}, {"c": "0539", "n": "BANCO DEL INSTITUTO ECUATORIANO DE SEGURIDAD SOCIA", "spi": "SI", "sci": "SI"}, {"c": "0540", "n": "CCU OPERADOR NACIONAL DE ELECTRICIDAD CENACE PC", "spi": "NO", "sci": "NO"}, {"c": "0541", "n": "GAD PROV CANAR", "spi": "NO", "sci": "NO"}, {"c": "0542", "n": "GAD MUN MANTA 2 PAGO DEUDA PUBLICA", "spi": "NO", "sci": "NO"}, {"c": "0543", "n": "CCU MCYP-MCCTH-RESIDENCIAS ARTISTICAS-TE", "spi": "NO", "sci": "NO"}, {"c": "0544", "n": "EP MUN AGUA POTABLE Y ALCANTAR. GUAYAQUIL-EP", "spi": "NO", "sci": "NO"}, {"c": "0545", "n": "CCU DIRECCION DISTRITAL 03D01 AZOGUES- MTOP- EXPRO", "spi": "NO", "sci": "NO"}, {"c": "0546", "n": "COOPERATIVA CREDIMAS", "spi": "NO", "sci": "SI"}, {"c": "0547", "n": "COOP. AH Y CR SAN MIGUEL DE SIGCHOS", "spi": "NO", "sci": "SI"}, {"c": "0548", "n": "CCU REGISTRO CIVIL DIRECCION GENERAL", "spi": "NO", "sci": "NO"}, {"c": "0549", "n": "FIDEICOMISO ADMINISTRACION FLUJOS Y PAGOS AUTOGEST", "spi": "NO", "sci": "NO"}, {"c": "0550", "n": "COOP. DE AH Y CR SAN JOSE S.J.", "spi": "SI", "sci": "SI"}, {"c": "0551", "n": "CCU FISCALES DESCENTRALIZADAS", "spi": "NO", "sci": "NO"}, {"c": "0552", "n": "COOP. DE AH Y CR LA FLORESTA LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0553", "n": "COOP. DE AH Y CR UNIOTAVALO LTDA.", "spi": "NO", "sci": "SI"}, {"c": "0554", "n": "COOP. DE AH Y CR SOL DE LOS ANDES LTDA.", "spi": "SI", "sci": "NO"}, {"c": "0555", "n": "COOP. DE AH Y CR SIERRA CENTRO", "spi": "SI", "sci": "SI"}, {"c": "0556", "n": "INTRODUCER BROKER CASA DE VALORES C.A.", "spi": "NO", "sci": "NO"}, {"c": "0557", "n": "FIDEI MERC TRAB CEMENTO CHIMBORAZO CEMENTERA DEL E", "spi": "NO", "sci": "NO"}, {"c": "0559", "n": "COOP. DE AH Y CR CIUDAD DE ZAMORA", "spi": "NO", "sci": "NO"}, {"c": "0560", "n": "COOP. DE AH Y CR SINCHI RUNA LTDA", "spi": "NO", "sci": "SI"}, {"c": "0561", "n": "COOP. DE AH Y CR INDIGENAS GALAPAGOS LTDA", "spi": "NO", "sci": "SI"}, {"c": "0562", "n": "FID.CIUDAD BICENTENARIO ADMIN-PRIMERO/FIDEVAL EP M", "spi": "NO", "sci": "NO"}, {"c": "0563", "n": "COOP. DE AH Y CR UNION MERCEDARIA", "spi": "NO", "sci": "NO"}, {"c": "0564", "n": "COOP. DE AH Y CR  ACCION IMBABURAPAK LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0565", "n": "COOP. DE AH Y CR PUERTO LOPEZ LTDA", "spi": "NO", "sci": "NO"}, {"c": "0566", "n": "CCU CJO JUDICATURA SISTEMA UNICO PENSION ALIMENTIC", "spi": "NO", "sci": "NO"}, {"c": "0567", "n": "COOP. DE AH Y CR KULLKI WASI LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0568", "n": "COOP. DE AH Y CR ACCION TUNGURAHUA LTDA", "spi": "SI", "sci": "SI"}, {"c": "0589", "n": "CASA DE VALORES SMARTCAPITAL S. A. MV", "spi": "SI", "sci": "SI"}, {"c": "0569", "n": "CASA DE VALORES SMARTCAPITAL S. A. MV", "spi": "NO", "sci": "NO"}, {"c": "0570", "n": "REPRESENTACIONES ORDONEZ Y NEGRETE SA REPORNE PENS", "spi": "NO", "sci": "NO"}, {"c": "0571", "n": "CCU COSEDE FONDO SEGURO DEPOS SEC FINAN POPULAR Y", "spi": "NO", "sci": "NO"}, {"c": "0572", "n": "COOP. DE AH Y CR DON BOSCO", "spi": "SI", "sci": "NO"}, {"c": "0573", "n": "COOP. DE AH Y CR VENCEDORES DE TUNGURAHUA", "spi": "SI", "sci": "SI"}, {"c": "0574", "n": "ASESOVAL CASA DE VALORES S A", "spi": "NO", "sci": "NO"}, {"c": "0575", "n": "COOP. DE AH Y CR FONDO PARA EL DESARROLLO Y LA VID", "spi": "SI", "sci": "SI"}, {"c": "0576", "n": "COOP. DE AH Y CR 17 DE MARZO LTDA", "spi": "SI", "sci": "SI"}, {"c": "0577", "n": "COOP. DE AH Y CR BASE DE TAURA", "spi": "SI", "sci": "SI"}, {"c": "0578", "n": "COOP DE AH Y CR HERMES GAIBOR VERDESOTO", "spi": "SI", "sci": "SI"}, {"c": "0579", "n": "COOPERATIVA DE AH Y CR CANAR LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0580", "n": "LABIZA S.A.", "spi": "NO", "sci": "NO"}, {"c": "0581", "n": "COOP. DE AH Y CR  MUSHUK - YUYAY (CANAR)", "spi": "SI", "sci": "SI"}, {"c": "0582", "n": "COOP. DE AH Y CR EL MOLINO LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0583", "n": "COOP. DE AH Y CR PUSHAK RUNA HOMBRE LIDER", "spi": "SI", "sci": "SI"}, {"c": "0584", "n": "COOP. DE AH Y CR PADRE JULIAN LORENTE LTDA.", "spi": "NO", "sci": "NO"}, {"c": "1819", "n": "BCE IMP.OPERAC.BANCARIAS", "spi": "NO", "sci": "NO"}, {"c": "0585", "n": "COOP. DE AH Y CR OCCIDENTAL", "spi": "SI", "sci": "SI"}, {"c": "0586", "n": "COOP. DE AH Y CR. SIMON BOLIVAR", "spi": "SI", "sci": "SI"}, {"c": "0587", "n": "COOP. DE AH Y CR UNIBLOCK Y SERVICIOS LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0588", "n": "MUNDY HOME MUNME CIA LTDA", "spi": "NO", "sci": "NO"}, {"c": "0590", "n": "COOP AH Y CR DE INDIGENAS CHUCHUQUI LTDA", "spi": "SI", "sci": "SI"}, {"c": "0591", "n": "COOP DE AH Y CR GANANSOL LTDA", "spi": "SI", "sci": "SI"}, {"c": "0592", "n": "COOP AH Y CR CHUNCHI LTDA", "spi": "SI", "sci": "NO"}, {"c": "0593", "n": "COOP DE AH Y CR NACIONAL LLANO GRANDE LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0594", "n": "COOP DE AH Y CR OBRAS PUBLICAS FISCALES DE LOJA Y", "spi": "SI", "sci": "NO"}, {"c": "0595", "n": "COOP. DE AH Y CR FUTURO Y PROGRESO DE GALAPAGOS LT", "spi": "SI", "sci": "SI"}, {"c": "0596", "n": "COOP. DE AH Y CR EDUC. DEL TUNGURAHUA LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0597", "n": "COOP DE AH Y CR SAN MIGUEL LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0598", "n": "COOP DE AH Y CR CREDI YA LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0599", "n": "SIMED S.A.", "spi": "NO", "sci": "NO"}, {"c": "0600", "n": "CCU EP CCU EP CNT EP GUAYAS", "spi": "NO", "sci": "NO"}, {"c": "0601", "n": "CCU EP CNT EP CARCHI", "spi": "NO", "sci": "SI"}, {"c": "0602", "n": "COOP. DE AH Y CR CAMARA DE COMERCIO DEL CANTON BOL", "spi": "SI", "sci": "SI"}, {"c": "0603", "n": "COOP. DE AH Y CR CASAG LTDA", "spi": "SI", "sci": "SI"}, {"c": "0604", "n": "COOP. DE AH Y CR SANTA ROSA DE PATUTAN LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0605", "n": "COOP. DE AH Y CR LOS RIOS", "spi": "SI", "sci": "SI"}, {"c": "0606", "n": "COOP. DE AH Y CR CREDISUR LTDA.", "spi": "SI", "sci": "SI"}, {"c": "0607", "n": "CCU EP CNT EP CARCHI", "spi": "NO", "sci": "NO"}, {"c": "0608", "n": "CASA DE VALORES FUTURO FUTUROCAPITAL S.A.", "spi": "NO", "sci": "NO"}, {"c": "0609", "n": "BANCO PRODUBANCO PENSIONES ALIMENTICIAS", "spi": "NO", "sci": "NO"}, {"c": "0610", "n": "COOP. DE AH Y CR FASAYNAN LTDA", "spi": "SI", "sci": "SI"}, {"c": "0611", "n": "COOP. DE AH Y CR SAN JOSE EL AIRO", "spi": "SI", "sci": "NO"}, {"c": "0612", "n": "ORIONOIL ER S.A", "spi": "NO", "sci": "NO"}, {"c": "0613", "n": "COOP. DE AH Y CR SALINERITA", "spi": "SI", "sci": "SI"}, {"c": "0614", "n": "INCUBADORA ANDINA INCUBANDINA S.A.", "spi": "NO", "sci": "NO"}, {"c": "0615", "n": "COOP. DE AH Y CR DEL SINDICATO DE CHOFERES PROFESI", "spi": "SI", "sci": "SI"}];
+
+    const registros = [];
+    let filteredBancos = [];
+    let activeIdx = -1;
+
+    const bancoBuscar = document.getElementById('bancoBuscar');
+    const bancoList = document.getElementById('bancoList');
+    const bancoClear = document.getElementById('bancoClear');
+    const codigoBancoInput = document.getElementById('codigoBanco');
+    const bancoInfo = document.getElementById('bancoInfo');
+
+    function normalizar(str) {
+      return str
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+    }
+
+    function seleccionarBanco(code) {
+      const banco = BANCOS.find(b => b.c === code);
+      if (!banco) return;
+      codigoBancoInput.value = banco.c;
+      bancoBuscar.value = `${banco.c} - ${banco.n}`;
+      bancoClear.style.display = 'block';
+      bancoInfo.textContent = `Seleccionado: ${banco.c} · SPI: ${banco.spi} · SCI: ${banco.sci}`;
+      cerrarListaBancos();
+    }
+
+    function renderListaBancos(query = '') {
+      const q = normalizar(query);
+      if (!q) {
+        filteredBancos = BANCOS.slice(0, 80);
+      } else {
+        filteredBancos = BANCOS.filter(b =>
+          b.c.includes(q) ||
+          String(parseInt(b.c, 10)).includes(q) ||
+          normalizar(b.n).includes(q)
+        ).slice(0, 80);
+      }
+
+      activeIdx = -1;
+      if (filteredBancos.length === 0) {
+        bancoList.innerHTML = '<div class="combobox-empty">No se encontraron bancos con ese criterio.</div>';
+      } else {
+        bancoList.innerHTML = filteredBancos.map((b, i) => `
+          <div class="combobox-item" data-code="${b.c}" data-idx="${i}">
+            <div><span class="combobox-code">${b.c}</span>${b.n}</div>
+            <div class="combobox-tags">
+              <span class="tag ${b.spi === 'SI' ? 'si' : ''}">SPI:${b.spi}</span>
+              <span class="tag ${b.sci === 'SI' ? 'si' : ''}">SCI:${b.sci}</span>
+            </div>
+          </div>
+        `).join('');
+
+        bancoList.querySelectorAll('.combobox-item').forEach(item => {
+          item.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            seleccionarBanco(item.dataset.code);
+          });
+        });
+      }
+      bancoList.style.display = 'block';
+    }
+
+    function cerrarListaBancos() {
+      bancoList.style.display = 'none';
+      activeIdx = -1;
+    }
+
+    function actualizarResaltado() {
+      const items = bancoList.querySelectorAll('.combobox-item');
+      items.forEach((el, i) => el.classList.toggle('active', i === activeIdx));
+      if (activeIdx >= 0 && items[activeIdx]) {
+        items[activeIdx].scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    bancoBuscar.addEventListener('focus', () => {
+      const val = bancoBuscar.value;
+      // Si ya tiene el formato "0313 - NOMBRE", mostrar lista completa para facilitar cambio
+      renderListaBancos(val.includes(' - ') ? '' : val);
+    });
+
+    bancoBuscar.addEventListener('input', () => {
+      const val = bancoBuscar.value;
+      bancoClear.style.display = val ? 'block' : 'none';
+      codigoBancoInput.value = '';
+      bancoInfo.textContent = '';
+      renderListaBancos(val);
+    });
+
+    bancoBuscar.addEventListener('keydown', (e) => {
+      if (bancoList.style.display !== 'block') return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (filteredBancos.length) {
+          activeIdx = (activeIdx + 1) % filteredBancos.length;
+          actualizarResaltado();
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (filteredBancos.length) {
+          activeIdx = (activeIdx - 1 + filteredBancos.length) % filteredBancos.length;
+          actualizarResaltado();
+        }
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (activeIdx >= 0 && filteredBancos[activeIdx]) {
+          seleccionarBanco(filteredBancos[activeIdx].c);
+        } else if (filteredBancos.length === 1) {
+          seleccionarBanco(filteredBancos[0].c);
+        }
+      } else if (e.key === 'Escape') {
+        cerrarListaBancos();
+      }
+    });
+
+    bancoBuscar.addEventListener('blur', () => {
+      setTimeout(cerrarListaBancos, 120);
+    });
+
+    bancoClear.addEventListener('click', () => {
+      bancoBuscar.value = '';
+      codigoBancoInput.value = '';
+      bancoInfo.textContent = '';
+      bancoClear.style.display = 'none';
+      bancoBuscar.focus();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const saved = JSON.parse(localStorage.getItem('produbanco_pa_cfg') || '{}');
+      if (saved.secuencial) document.getElementById('secuencial').value = saved.secuencial;
+      if (typeof saved.autoInc === 'boolean') document.getElementById('autoInc').checked = saved.autoInc;
+
+      ['secuencial', 'autoInc'].forEach(id => {
+        document.getElementById(id).addEventListener('change', guardarConfig);
+      });
+
+      seleccionarBanco('0010');
+    });
+
+    function guardarConfig() {
+      localStorage.setItem('produbanco_pa_cfg', JSON.stringify({
+        secuencial: document.getElementById('secuencial').value.trim(),
+        autoInc: document.getElementById('autoInc').checked
+      }));
+    }
+
+
+    // Autocompletar con ceros a la izquierda hasta 10 dígitos al salir del campo de cuenta destino
+    document.getElementById('numeroCuenta').addEventListener('blur', (e) => {
+      const val = e.target.value.trim().replace(/\s+/g, '');
+      if (val && /^\d+$/.test(val) && val.length < 10) {
+        e.target.value = val.padStart(10, '0');
+      }
+    });
+
+    function limpiarTexto(str) {
+      return str
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/ñ/gi, 'N')
+        .replace(/[^A-Za-z0-9 ]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toUpperCase();
+    }
+
+    function formatearMonto(valor) {
+      const centavos = Math.round(Number(valor) * 100);
+      return String(centavos).padStart(13, '0');
+    }
+
+    function cargarEjemplo() {
+      document.getElementById('secuencial').value = '001';
+      document.getElementById('monto').value = '150.00';
+      document.getElementById('formaPago').value = 'CTA';
+      seleccionarBanco('0010');
+      document.getElementById('tipoCuenta').value = 'AHO';
+      document.getElementById('numeroCuenta').value = '0000012345';
+      document.getElementById('tipoDoc').value = 'C';
+      document.getElementById('documento').value = '0999999999';
+      document.getElementById('nombre').value = 'PEREZ LOPEZ JUAN CARLOS';
+      document.getElementById('concepto').value = 'Pago finiquito';
+      guardarConfig();
+    }
+
+    function limpiarFormulario() {
+      ['monto', 'numeroCuenta', 'documento', 'nombre', 'concepto'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+    }
+
+    function agregarRegistro() {
+      const secuencialRaw = document.getElementById('secuencial').value.trim();
+      const monto = parseFloat(document.getElementById('monto').value);
+      const formaPago = document.getElementById('formaPago').value;
+      const codigoBanco = codigoBancoInput.value.trim();
+      const tipoCuenta = document.getElementById('tipoCuenta').value;
+      const numeroCuentaRaw = document.getElementById('numeroCuenta').value.trim().replace(/\s+/g, '');
+      const numeroCuenta = /^\d+$/.test(numeroCuentaRaw) ? numeroCuentaRaw.padStart(10, '0') : numeroCuentaRaw;
+      const tipoDoc = document.getElementById('tipoDoc').value;
+      const documento = document.getElementById('documento').value.trim();
+      const referencia = documento;
+      const nombre = limpiarTexto(document.getElementById('nombre').value);
+      const concepto = document.getElementById('concepto').value.trim();
+
+      if (!secuencialRaw || isNaN(monto) || monto <= 0 || !codigoBanco || !numeroCuenta || !documento || !nombre) {
+        alert('Por favor completa: secuencial, valor, banco destino (selecciónalo de la lista), cuenta destino, documento y nombre.');
+        return;
+      }
+
+      const bancoObj = BANCOS.find(b => b.c === codigoBanco);
+
+      registros.push({
+        cuentaOrigen: CUENTA_ORIGEN_FIJA,
+        secuencial: secuencialRaw,
+        referencia,
+        moneda: MONEDA_FIJA,
+        monto,
+        montoFmt: formatearMonto(monto),
+        formaPago,
+        codigoBanco,
+        nombreBanco: bancoObj ? bancoObj.n : '',
+        tipoCuenta,
+        numeroCuenta,
+        tipoDoc,
+        documento,
+        nombre,
+        concepto
+      });
+
+      if (document.getElementById('autoInc').checked && /^\d+$/.test(secuencialRaw)) {
+        const next = String(parseInt(secuencialRaw, 10) + 1).padStart(secuencialRaw.length, '0');
+        document.getElementById('secuencial').value = next;
+      }
+
+      guardarConfig();
+      render();
+      limpiarFormulario();
+    }
+
+    function eliminarRegistro(idx) {
+      registros.splice(idx, 1);
+      render();
+    }
+
+    function vaciarLista() {
+      if (registros.length === 0) return;
+      if (confirm('¿Seguro que deseas vaciar todos los registros?')) {
+        registros.length = 0;
+        render();
+      }
+    }
+
+    function generarContenidoTXT() {
+      return registros.map(r => {
+        const cols = [
+          'PA',
+          r.cuentaOrigen,
+          r.secuencial,
+          '',
+          r.referencia,
+          r.moneda,
+          r.montoFmt,
+          r.formaPago,
+          r.codigoBanco,
+          r.tipoCuenta,
+          r.numeroCuenta,
+          r.tipoDoc,
+          r.documento,
+          r.nombre,
+          '', '', '', '',
+          r.concepto
+        ];
+        return cols.join('\t');
+      }).join('\r\n');
+    }
+
+    function render() {
+      const tbody = document.getElementById('tbody');
+      tbody.innerHTML = '';
+      let total = 0;
+
+      registros.forEach((r, i) => {
+        total += r.monto;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${r.secuencial}</td>
+          <td>${r.nombre}</td>
+          <td>${r.tipoDoc} ${r.documento}</td>
+          <td title="${r.nombreBanco}">${r.codigoBanco} / ${r.tipoCuenta} / ${r.numeroCuenta}</td>
+          <td>$${r.monto.toFixed(2)}</td>
+          <td>${r.concepto}</td>
+          <td><button class="btn-danger" style="padding:4px 8px;font-size:0.75rem;" onclick="eliminarRegistro(${i})">X</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('count').textContent = registros.length;
+      document.getElementById('total').textContent = total.toFixed(2);
+      document.getElementById('preview').textContent = registros.length
+        ? generarContenidoTXT()
+        : '(Agrega un registro para ver la vista previa...)';
+    }
+
+    function descargarTXT() {
+      if (!registros.length) { alert('No hay registros para descargar.'); return; }
+      const contenido = generarContenidoTXT();
+      const blob = new Blob([contenido], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const fecha = new Date().toISOString().slice(0, 10);
+      a.download = `PRODUBANCO_PA_${fecha}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function copiarTXT() {
+      if (!registros.length) { alert('No hay registros para copiar.'); return; }
+      navigator.clipboard.writeText(generarContenidoTXT()).then(() => {
+        alert('Contenido TXT copiado al portapapeles.');
+      });
+    }
+  </script>
+</body>
+</html>
